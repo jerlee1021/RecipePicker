@@ -29,3 +29,13 @@ export function collectNodes(data: unknown): unknown[] {
   }
   return [];
 }
+
+// JSON.parse that never throws: broken JSON gives undefined, which valid JSON
+// can't produce (JSON has no undefined), so it can only mean "couldn't parse".
+export function parseJsonSafely(text: string): unknown {
+  try{
+    return JSON.parse(text);
+  } catch{
+    return undefined;
+  }
+}

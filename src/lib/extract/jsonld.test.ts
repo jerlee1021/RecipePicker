@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { collectNodes, isRecipe } from "@/lib/extract/jsonld";
+import { collectNodes, isRecipe, parseJsonSafely } from "@/lib/extract/jsonld";
 
 describe("isRecipe", () => {
   test("@type is the string Recipe", () => {
@@ -50,5 +50,30 @@ describe("collectNodes", () => {
     expect(collectNodes(null)).toEqual([]);
     expect(collectNodes("Recipe")).toEqual([]);
     expect(collectNodes(42)).toEqual([]);
+  });
+});
+
+describe("parseJsonSafely", () => {
+  test("valid JSON object is parsed", () => {
+    expect(parseJsonSafely('{"@type": "Recipe", "name": "Waffles"}')).toEqual({
+      "@type": "Recipe",
+      name: "Waffles",
+    });
+  });
+
+  // In a JS string "\\" is one real backslash, so the text parsed here is
+  // https:\/\/schema.org, exactly as Woks of Life writes it.
+  test("escaped slashes are fine (Woks of Life writes https:\\/\\/)", () => {
+    expect(parseJsonSafely('{"url": "https:\\/\\/schema.org"}')).toEqual({
+      url: "https://schema.org",
+    });
+  });
+
+  test("broken JSON (a trailing comma) gives undefined", () => {
+    expect(parseJsonSafely('{"@type": "Recipe", "name": "Waffles",}')).toBe(undefined);
+  });
+
+  test("an empty string gives undefined", () => {
+    expect(parseJsonSafely("")).toBe(undefined);
   });
 });
