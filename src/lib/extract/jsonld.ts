@@ -12,3 +12,20 @@ export function isRecipe(node: unknown): boolean {
   }
   return false;
 }
+
+// Flattens the three JSON-LD shapes into one list of nodes to search:
+// a single object, a top-level array, or an object with an "@graph" array.
+// Anything else (string, number, null) gives an empty list.
+export function collectNodes(data: unknown): unknown[] {
+  if (Array.isArray(data)) {
+    return data;
+  }
+  
+  if(data !== null && typeof data === "object") {
+    if("@graph" in data && Array.isArray(data["@graph"])) {
+      return data["@graph"];
+    }
+    return [data];
+  }
+  return [];
+}

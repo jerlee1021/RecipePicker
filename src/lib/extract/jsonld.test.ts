@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { isRecipe } from "@/lib/extract/jsonld";
+import { collectNodes, isRecipe } from "@/lib/extract/jsonld";
 
 describe("isRecipe", () => {
   test("@type is the string Recipe", () => {
@@ -26,5 +26,29 @@ describe("isRecipe", () => {
     expect(isRecipe(null)).toBe(false);
     expect(isRecipe("Recipe")).toBe(false);
     expect(isRecipe(42)).toBe(false);
+  });
+});
+
+describe("collectNodes", () => {
+  test("a single object becomes a list of one (Food.com)", () => {
+    const recipe = { "@type": "Recipe", name: "Waffles" };
+    expect(collectNodes(recipe)).toEqual([recipe]);
+  });
+
+  test("a top-level array is returned as the list (Allrecipes)", () => {
+    const data = [{ "@type": ["Recipe", "NewsArticle"] }, { "@type": "Person" }];
+    expect(collectNodes(data)).toEqual(data);
+  });
+
+  test("an object with an @graph array returns the @graph nodes", () => {
+    const data = { "@context": "https://schema.org",
+  "@graph": [ { "@type": "Article" }, { "@type": "Person" }, { "@type": "Recipe" } ] }
+    expect(collectNodes(data)).toEqual(data["@graph"]);
+  });
+
+  test("things that aren't objects give an empty list", () => {
+    expect(collectNodes(null)).toEqual([]);
+    expect(collectNodes("Recipe")).toEqual([]);
+    expect(collectNodes(42)).toEqual([]);
   });
 });
