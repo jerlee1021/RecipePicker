@@ -1,4 +1,5 @@
 // Finds the schema.org Recipe inside a page's JSON-LD.
+import { parse } from "node-html-parser";
 
 // True if `node` is an object whose "@type" is "Recipe",
 // or an array of types that includes "Recipe".
@@ -38,4 +39,12 @@ export function parseJsonSafely(text: string): unknown {
   } catch{
     return undefined;
   }
+}
+
+// The text inside every <script type="application/ld+json"> tag on the page,
+// as-is (rawText, not text: browsers don't decode &amp; etc. inside scripts).
+export function getJsonLdBlocks(html: string): string[] {
+  const tree = parse(html);
+  const jsonLdScripts = tree.querySelectorAll('script[type="application/ld+json"]');
+  return jsonLdScripts.map(script => script.rawText);
 }

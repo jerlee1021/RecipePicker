@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { collectNodes, isRecipe, parseJsonSafely } from "@/lib/extract/jsonld";
+import { readFileSync } from "node:fs";
+import { collectNodes, getJsonLdBlocks, isRecipe, parseJsonSafely } from "@/lib/extract/jsonld";
 
 describe("isRecipe", () => {
   test("@type is the string Recipe", () => {
@@ -75,5 +76,42 @@ describe("parseJsonSafely", () => {
 
   test("an empty string gives undefined", () => {
     expect(parseJsonSafely("")).toBe(undefined);
+  });
+});
+
+// Reads a saved page from __fixtures__ (next to this file).
+function fixture(name: string): string {
+  return readFileSync(new URL(`./__fixtures__/${name}`, import.meta.url), "utf8");
+}
+
+describe("getJsonLdBlocks", () => {
+  test("finds the one JSON-LD block on a real page (Woks of Life)", () => {
+    const blocks = getJsonLdBlocks(fixture("woksoflife-kung-pao-chicken.html"));
+    expect(blocks).toHaveLength(1);
+    expect(blocks[0].startsWith('{"@context":"https:\\/\\/schema.org"')).toBe(true);
+  });
+
+  test("a page with no JSON-LD gives an empty list", () => {
+    expect(getJsonLdBlocks("<html><body><p>Just a blog post</p></body></html>")).toEqual([]);
+  });
+
+  test("ignores scripts that aren't JSON-LD", () => {
+    const html = `
+      <html><head>
+        <script>console.log("hi")</script>
+        <script type="application/ld+json">{"a": 1}</script>
+      </head></html>
+    `;
+    expect(getJsonLdBlocks(html)).toEqual(['{"a": 1}']);
+  });
+
+  test("returns every JSON-LD block, in page order", () => {
+    const html = `
+      <html><head>
+        <script type="application/ld+json">{"a": 1}</script>
+        <script type="application/ld+json">{"b": 2}</script>
+      </head></html>
+    `;
+    expect(getJsonLdBlocks(html)).toEqual(['{"a": 1}', '{"b": 2}']);
   });
 });
