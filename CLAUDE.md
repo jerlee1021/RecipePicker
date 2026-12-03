@@ -84,3 +84,4 @@ Out of scope: headless browsers, LLM extraction, sites without JSON-LD (fall bac
 
 - Milestone 3: taste learning. Rule-based scoring first (ratings, cooldowns, at least one new pick, keep stretch picks achievable), with a reason shown for each pick. Embeddings and caching only if rules aren't enough.
 - Milestone 4: real user accounts before inviting friends and family. Replace `currentUser.ts` with real identity, and each user sees only their own data.
+- Idea, not scheduled: browse a site's recipes. Read the site's sitemap, list recipe titles, tick a few, and import each through the normal review flow (reuses the extractor and import jobs). Not bulk import: picks should stay a curated shortlist, and fetching should stay light on small sites.
