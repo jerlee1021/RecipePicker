@@ -1,6 +1,12 @@
 import { describe, expect, test } from "vitest";
 import { readFileSync } from "node:fs";
-import { collectNodes, getJsonLdBlocks, isRecipe, parseJsonSafely } from "@/lib/extract/jsonld";
+import {
+  collectNodes,
+  findRecipeJsonLd,
+  getJsonLdBlocks,
+  isRecipe,
+  parseJsonSafely,
+} from "@/lib/extract/jsonld";
 
 describe("isRecipe", () => {
   test("@type is the string Recipe", () => {
@@ -113,5 +119,55 @@ describe("getJsonLdBlocks", () => {
       </head></html>
     `;
     expect(getJsonLdBlocks(html)).toEqual(['{"a": 1}', '{"b": 2}']);
+  });
+});
+
+describe("findRecipeJsonLd", () => {
+  // One test per real site, one per JSON-LD shape.
+  test("single object (Food.com)", () => {
+    expect(findRecipeJsonLd(fixture("foodcom-belgian-waffles.html"))).toMatchObject({
+      name: "The Best Belgian Waffles",
+    });
+  });
+
+  test("top-level array, @type as an array (Allrecipes)", () => {
+    expect(findRecipeJsonLd(fixture("allrecipes-beef-stir-fry.html"))).toMatchObject({
+      name: "Quick Beef Stir-Fry",
+    });
+  });
+
+  test("@graph with the Recipe last (Woks of Life)", () => {
+    expect(findRecipeJsonLd(fixture("woksoflife-kung-pao-chicken.html"))).toMatchObject({
+      name: "Kung Pao Chicken Recipe - Chinese Restaurant Quality",
+    });
+  });
+
+  test("@graph with a HowTo before the Recipe (Tiffy Cooks)", () => {
+    expect(findRecipeJsonLd(fixture("tiffycooks-honey-ginger-shrimp.html"))).toMatchObject({
+      name: "Ginger Glazed Honey Shrimp",
+    });
+  });
+
+  test("a page with no JSON-LD gives null", () => {
+    expect(findRecipeJsonLd("<html><body><p>Just a blog post</p></body></html>")).toBe(null);
+  });
+
+  test("skips a broken block and finds the Recipe in the next one", () => {
+    const html = `
+      <html><head>
+        <script type="application/ld+json">{"a": 1,}</script>
+        <script type="application/ld+json">{"@type": "Recipe", "name": "Test Recipe"}</script>
+      </head></html>
+    `;
+      expect(findRecipeJsonLd(html)).toMatchObject({ name: "Test Recipe" });
+  });
+
+  test("JSON-LD without any Recipe gives null", () => {
+    const html = `
+      <html><head>
+        <script type="application/ld+json">{"@type": "Organization", "name": "Test Organization"}</script>
+      </head></html>
+    `;
+    expect(findRecipeJsonLd(html)).toBe(null);
   });
 });

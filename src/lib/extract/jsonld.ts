@@ -48,3 +48,19 @@ export function getJsonLdBlocks(html: string): string[] {
   const jsonLdScripts = tree.querySelectorAll('script[type="application/ld+json"]');
   return jsonLdScripts.map(script => script.rawText);
 }
+
+// The first schema.org Recipe object on the page, or null if there isn't one.
+// Still `unknown`: it's whatever the site wrote, until Zod checks it (step 2c).
+export function findRecipeJsonLd(html: string): unknown | null {
+  const jsonLdBlocks = getJsonLdBlocks(html);
+  for (const block of jsonLdBlocks) {
+    const data = parseJsonSafely(block);
+    const nodes = collectNodes(data);
+    for (const node of nodes) {
+      if (isRecipe(node)) {
+        return node;
+      }
+    }
+  }
+  return null;
+}
